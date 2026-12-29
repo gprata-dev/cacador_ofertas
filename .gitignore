@@ -1,5 +1,6 @@
 config/*.php
 !config/*.example.php
+config/cacert.local.pem
 
 mysql_data/
 
