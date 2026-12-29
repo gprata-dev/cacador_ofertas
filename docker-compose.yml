@@ -38,17 +38,33 @@ services:
       - .:/app
     command: php /app/daemons/fast-daemon.php
     depends_on:
-      - db
+      db:
+        condition: service_started
+      reddit_http:
+        condition: service_healthy
 
-  # slow_bot:
-  #   build: .
-  #   container_name: cacador_lojas
-  #   restart: always
-  #   volumes:
-  #     - .:/app
-  #   command: php /app/daemons/slow-daemon.php
-  #   depends_on:
-  #     - db
+  reddit_http:
+    build: ./docker/reddit-http
+    restart: always
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  webcontinental_bot:
+    build: .
+    container_name: cacador_webcontinental
+    restart: always
+    volumes:
+      - .:/app
+    command: php /app/daemons/webcontinental-daemon.php
+    depends_on:
+      db:
+        condition: service_started
+      reddit_http:
+        condition: service_healthy
 
 volumes:
   mysql_data:

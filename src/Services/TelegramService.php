@@ -39,7 +39,7 @@ class TelegramService
         if (!empty($messages)) {
             foreach ($messages as $msg) {
                 $this->lastUpdateMsgId = $msg['update_id'] + 1;
-                $chatId = $msg['message']['chat']['id'];
+                $chatId = $msg['message']['chat']['id'] ?? null;
 
                 if (!isset($msg['message']['text']) || $chatId != $this->chatId) {
                     continue; 
@@ -99,6 +99,12 @@ class TelegramService
                         $productUrl  = $matches[1];
                         $targetPrice = (float) str_replace(',', '.', $matches[2]);
 
+                        $host = strtolower(parse_url($productUrl, PHP_URL_HOST) ?? '');
+                        $path = parse_url($productUrl, PHP_URL_PATH) ?? '';
+                        if (in_array($host, ['amazon.com.br', 'www.amazon.com.br'], true) && preg_match('~/(?:dp|gp/product|gp/aw/d)/([a-z0-9]{10})(?:/|$)~i', $path, $asinMatch)) {
+                            $productUrl = 'https://www.amazon.com.br/dp/' . strtoupper($asinMatch[1]);
+                        }
+
                         $res = $this->trackedProductsModel->insertProduct($productUrl, $targetPrice);
                         if($res['status'] === 'error') {
                             $dbError  = "[ERRO BANCO] " . $res['return'] . "\n";
@@ -151,12 +157,13 @@ class TelegramService
                             $actualPrice = $prod['last_price'] ? "R$ " . number_format($prod['last_price'], 2, ',', '.') : "Aguardando...";
                             $targetPrice = "R$ " . number_format($prod['target_price'], 2, ',', '.');
                             $name        = htmlspecialchars($prod['product_name']);
+                            $url         = htmlspecialchars($prod['url'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-                            $msgList    .= "🔹 <b>ID: {$prod['id']}</b> - {$name}\n";
+                            $msgList    .= "🔹 <b><a href=\"{$url}\">ID: {$prod['id']}</a></b> - {$name}\n";
                             $msgList    .= "Alvo: {$targetPrice} | Atual: {$actualPrice}\n";
                             $msgList    .= "✍️ /editar_{$prod['id']} | ❌ /deletar_{$prod['id']}\n\n";
                         }
-                        $telReturn = $this->telegramClient->sendMessage($msgList);
+                        $telReturn = $this->telegramClient->sendMessage($msgList, true);
                         if ($telReturn['status'] === 'error') {
                             echo "[FALHA TELEGRAM - LISTAR] " . $telReturn['return'] . "\n";
                         }
