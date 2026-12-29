@@ -1,7 +1,8 @@
 <?php
 
-$dbConfig  = require_once __DIR__ . '/../config/database.php';
-$telConfig = require_once __DIR__ . '/../config/telegram.php';
+$dbConfig    = require_once __DIR__ . '/../config/database.php';
+$telConfig   = require_once __DIR__ . '/../config/telegram.php';
+$gamesConfig = require __DIR__ . '/../config/free-games.php';
 
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/TelegramClient.php';
@@ -15,7 +16,7 @@ use Models\FreeGamesModel;
 date_default_timezone_set('America/Sao_Paulo');
 
 $steamScraper     = new SteamScraper();
-$telegramClient   = new TelegramClient($telConfig);
+$telegramClient   = new TelegramClient($telConfig + $gamesConfig);
 $db               = (new Database($dbConfig))->getConnection();
 $freeGamesModel   = new FreeGamesModel($db);
 $freeGamesService = new FreeGamesService($freeGamesModel, $telegramClient);
@@ -51,6 +52,7 @@ while (true) {
             $steamFails = 0;
 
             $freeGamesService->insertSteamGame($steamGames);
+            echo "[" . date('H:i:s') . "] " . count($steamGames) . " ofertas lidas. ";
         } catch (Exception $e) {
             $steamFails++;
             $steamError = "[FALHA STEAM] {$steamFails}/{$failsLimit}: " . $e->getMessage() . "\n";
@@ -79,8 +81,8 @@ while (true) {
             $steamCicles    = 0;
             $steamMaxCicles = rand(12, 15);
         } else {
-            $scanInterval   = rand(20, 30);
-            echo "[" . date('H:i:s') . "] Dormindo por {$scanInterval} segundos...\n";
+            $scanInterval   = rand(15, 20);
+            echo "Dormindo por {$scanInterval} segundos...\n";
             $steamCicles++;
         }
 
