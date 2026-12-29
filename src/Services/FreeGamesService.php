@@ -26,6 +26,7 @@ class FreeGamesService
      * Insert new free games from Steam in the database and alert in Telegram
      * 
      * @param array $games Array of free Steam games
+     * 
      * @return void
      */
     public function insertSteamGame(array $games): void
@@ -52,7 +53,7 @@ class FreeGamesService
                 $telText  .= "🎮 <b>{$title}</b>\n";
                 $telText  .= "👉<a href='{$link}'>{$link}</a>";
 
-                $telReturn = $this->telegram->sendMessage($telText);
+                $telReturn = $this->telegram->sendMessage($telText, false, true);
                 if ($telReturn['status'] === 'error') echo "[FALHA TELEGRAM] " . $telReturn['return'] . "\n";
             }
         }
@@ -62,6 +63,7 @@ class FreeGamesService
      * Insert new free games from Reddit in the database and alert in Telegram
      * 
      * @param array $games Array of free Reddit games
+     * 
      * @return void
      */
     public function insertRedditGame(array $games): void
@@ -84,12 +86,14 @@ class FreeGamesService
 
             if ($res['return'] > 0) {
                 echo "🚨 REDDIT: {$game['title']}!\n";
-                $telText   = "🚨 <b>NOVO POST NO REDDIT!</b>\n\n";
-                $telText  .= "🎮 <b>{$game['title']}</b>\n";
-                $telText  .= "👉<a href='{$game['link']}'>{$game['link']}</a>\n\n";
-                $telText  .= "<a href='https://www.reddit.com/r/FreeGameFindings/comments/{$game['app_id']}/'>https://www.reddit.com/r/FreeGameFindings/comments/{$game['app_id']}/</a>";
+                $safeTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $safeLink  = htmlspecialchars($link, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $telText   = "🚨 <b>NOVO JOGO NO REDDIT!</b>\n\n";
+                $telText  .= "🎮 {$safeTitle}\n";
+                $telText  .= "👉 {$safeLink}\n\n";
+                $telText  .= "https://www.reddit.com/r/FreeGameFindings/comments/{$appId}/";
 
-                $telReturn = $this->telegram->sendMessage($telText);
+                $telReturn = $this->telegram->sendMessage($telText, false, true);
                 if ($telReturn['status'] === 'error') echo "[FALHA TELEGRAM] " . $telReturn['return'] . "\n";
             }
         }
